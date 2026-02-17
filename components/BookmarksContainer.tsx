@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Bookmark } from "@/lib/types";
 import BookmarkList from "./BookmarkList";
 import AddBookmarkForm from "./AddBookmarkForm";
 import { createClient } from "@/lib/supabase/client";
+import { RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 interface BookmarksContainerProps {
   initialBookmarks: Bookmark[];
@@ -16,8 +17,60 @@ export default function BookmarksContainer({ initialBookmarks, userId }: Bookmar
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Realtime subscription for cross-tab sync
+  useEffect(() => {
+    const supabase = createClient();
+
+    const channel = supabase
+      .channel("bookmarks-realtime")
+      .on<Bookmark>(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "bookmarks",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload: RealtimePostgresChangesPayload<Bookmark>) => {
+          const newBookmark = payload.new as Bookmark;
+          // Add to list if not already present (avoid duplicates from same tab)
+          setBookmarks((prev) => {
+            if (prev.some((b) => b.id === newBookmark.id)) {
+              return prev;
+            }
+            return [newBookmark, ...prev];
+          });
+        }
+      )
+      .on<Bookmark>(
+        "postgres_changes",
+        {
+          event: "DELETE",
+          schema: "public",
+          table: "bookmarks",
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload: RealtimePostgresChangesPayload<Bookmark>) => {
+          const deletedBookmark = payload.old as Bookmark;
+          setBookmarks((prev) => prev.filter((b) => b.id !== deletedBookmark.id));
+        }
+      )
+      .subscribe();
+
+    // Cleanup subscription on unmount
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [userId]);
+
   const handleAdd = (bookmark: Bookmark) => {
-    setBookmarks((prev) => [bookmark, ...prev]);
+    // Local state is updated here, realtime will handle other tabs
+    setBookmarks((prev) => {
+      if (prev.some((b) => b.id === bookmark.id)) {
+        return prev;
+      }
+      return [bookmark, ...prev];
+    });
   };
 
   const handleDelete = async (id: string) => {
@@ -36,6 +89,7 @@ export default function BookmarksContainer({ initialBookmarks, userId }: Bookmar
       return;
     }
 
+    // Local state is updated here, realtime will handle other tabs
     setBookmarks((prev) => prev.filter((b) => b.id !== id));
     setIsDeleting(null);
   };
