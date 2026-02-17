@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Bookmark } from "@/lib/types";
 import BookmarkList from "./BookmarkList";
+import AddBookmarkForm from "./AddBookmarkForm";
 import { createClient } from "@/lib/supabase/client";
 
 interface BookmarksContainerProps {
@@ -14,6 +15,10 @@ export default function BookmarksContainer({ initialBookmarks, userId }: Bookmar
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(initialBookmarks);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const handleAdd = (bookmark: Bookmark) => {
+    setBookmarks((prev) => [bookmark, ...prev]);
+  };
 
   const handleDelete = async (id: string) => {
     setIsDeleting(id);
@@ -36,12 +41,17 @@ export default function BookmarksContainer({ initialBookmarks, userId }: Bookmar
   };
 
   return (
-    <div>
+    <div className="space-y-6">
+      <AddBookmarkForm onAdd={handleAdd} />
+
+      <hr className="border-gray-200" />
+
       {error && (
-        <div className="mb-4 p-3 bg-red-50 text-red-700 rounded-md text-sm">
+        <div className="p-3 bg-red-50 text-red-700 rounded-md text-sm">
           {error}
         </div>
       )}
+
       <BookmarkList
         bookmarks={bookmarks}
         onDelete={handleDelete}
