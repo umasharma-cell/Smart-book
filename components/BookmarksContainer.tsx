@@ -96,7 +96,7 @@ export default function BookmarksContainer({ initialBookmarks, userId }: Bookmar
 
   return (
     <div className="space-y-6">
-      <AddBookmarkForm onAdd={handleAdd} />
+      <AddBookmarkForm onAdd={handleAdd} userId={userId} />
 
       <hr className="border-gray-200" />
 

@@ -6,9 +6,10 @@ import { Bookmark } from "@/lib/types";
 
 interface AddBookmarkFormProps {
   onAdd: (bookmark: Bookmark) => void;
+  userId: string;
 }
 
-export default function AddBookmarkForm({ onAdd }: AddBookmarkFormProps) {
+export default function AddBookmarkForm({ onAdd, userId }: AddBookmarkFormProps) {
   const [title, setTitle] = useState("");
   const [url, setUrl] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -48,20 +49,13 @@ export default function AddBookmarkForm({ onAdd }: AddBookmarkFormProps) {
     setIsSubmitting(true);
 
     const supabase = createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      setError("You must be logged in");
-      setIsSubmitting(false);
-      return;
-    }
 
     const { data, error: insertError } = await supabase
       .from("bookmarks")
       .insert({
         title: trimmedTitle,
         url: trimmedUrl,
-        user_id: user.id,
+        user_id: userId,
       })
       .select()
       .single();
