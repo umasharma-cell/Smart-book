@@ -32,8 +32,11 @@ export async function GET(request: NextRequest) {
       return response;
     }
 
-    console.error("Auth error:", error.message);
+    console.error("Auth error:", error.message, error);
+    return NextResponse.redirect(
+      `${origin}/login?error=auth_failed&message=${encodeURIComponent(error.message)}`
+    );
   }
 
-  return NextResponse.redirect(`${origin}/login?error=auth_failed`);
+  return NextResponse.redirect(`${origin}/login?error=no_code`);
 }
